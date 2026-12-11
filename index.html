@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="An interactive research website on digital watermarking and steganography, with live demos of pixel, text and AI-text watermarks.">
+<title>Hidden in Plain Sight</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday-academic: a research site that is also a working lab
+   IDEA a security-printed specimen sheet; the theme switch is a UV lamp that shows invisible ink
+   PICTURE a guilloche banknote panel whose pixels carry a live hidden message, beside its bit plane
+   COLOUR white paper, ink #14110f, ultramarine #1d2bd8; night #0d0e18 with violet UV ink #c9b6ff
+   TYPE Spectral 600 for titles, Inter for text and controls
+   LAYOUT title across the top, the lab full width beneath; each lab text left, tool right; stacks under 760px */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0d0e18);--ink:light-dark(#14110f,#e9e7f2);--mute:light-dark(#5b5750,#a6a4b8);--blue:light-dark(#1d2bd8,#9aa4ff);--line:light-dark(#e3e1dc,#272a42);--panel:light-dark(#f4f4f9,#15172a);--uv:#c9b6ff;--g:light-dark(#0b7a4b,#62d6a0);--r:light-dark(#c1121f,#ff8a92);--hide:light-dark(#fbfbfc,#0d0e18);--hidep:light-dark(#f1f1f7,#15172a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:76px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Inter,system-ui,sans-serif;overflow-x:clip;transition:background .4s,color .4s}
+h1,h2,h3{font-family:Spectral,Georgia,serif;font-weight:600;line-height:1.08;letter-spacing:-.02em;text-wrap:balance;margin:0}
+h2{font-size:clamp(28px,3.4vw,40px)}h3{font-size:21px}
+p{margin:0 0 .9em;max-width:68ch}a{color:var(--blue)}
+.band{padding-block:clamp(28px,4vw,60px);padding-inline:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+button,.btn{font:500 15px Inter,sans-serif;min-height:44px;padding:0 16px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+button:hover{border-color:var(--blue)}button:focus-visible,input:focus-visible,textarea:focus-visible,a:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+button[aria-pressed=true]{background:var(--blue);color:var(--bg);border-color:var(--blue)}
+textarea,input[type=text]{font:16px/1.5 Inter,sans-serif;width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)}
+.ink{color:var(--hide)}.panel .ink{color:var(--hidep)}
+:root[data-theme=dark] .ink{color:var(--uv);text-shadow:0 0 12px #9d7bff88}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .ink{color:var(--uv);text-shadow:0 0 12px #9d7bff88}}
+.day{color:var(--blue)}:root[data-theme=dark] .day{color:#10111d}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .day{color:#10111d}}
+body.reveal .ink,body.reveal .day{color:var(--ink)!important;outline:1px dashed var(--blue);outline-offset:3px;text-shadow:none}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.top .wrap{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;padding:10px max(5vw,16px)}
+.brand{font:600 18px Spectral,serif;margin-right:auto;text-decoration:none;color:var(--ink)}
+.links{display:flex;gap:16px;overflow-x:auto;font-size:15px}.links a{flex:none;color:var(--mute);text-decoration:none}.links a:hover{color:var(--blue)}
+.tools{display:flex;gap:8px}
+@media(max-width:760px){.links{order:3;width:100%}}
+</style>
+<header class="top"><div class="wrap">
+  <a class="brand" href="#top">Hidden in Plain Sight</a>
+  <nav class="links" aria-label="Sections"><a href="#lab-image">Pixels</a><a href="#lab-text">Text</a><a href="#lab-ai">AI text</a><a href="#lab-light">Light switch</a><a href="#write">Findings</a><a href="#sources">Sources</a></nav>
+  <div class="tools">
+    <button id="lamp" aria-pressed="false" title="Switch between light and dark mode">UV lamp off</button>
+    <button id="reveal" aria-pressed="false" title="Outline every hidden element on the page">Show hidden</button>
+  </div>
+</div></header>
+
+<style>
+.hero h1{font-size:clamp(36px,5vw,56px);max-width:16ch}
+.hero .head{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:24px 48px;align-items:end;margin-bottom:28px}
+.rq{border-left:3px solid var(--blue);padding:4px 0 4px 16px;color:var(--mute)}
+.rq b{color:var(--ink);font-weight:600}
+.lab{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:20px;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:clamp(14px,2vw,22px)}
+.pics{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+.pics figure{margin:0}.pics canvas{width:100%;height:auto;aspect-ratio:8/5;display:block;border-radius:8px;border:1px solid var(--line);image-rendering:pixelated;background:#fff}
+figcaption{font-size:13px;color:var(--mute);margin-top:6px}
+.ctrl{display:flex;flex-direction:column;gap:12px}
+.ctrl label{font-size:14px;font-weight:600}
+.row{display:flex;flex-wrap:wrap;gap:8px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(7.5em,1fr));gap:8px}
+.stat{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px 10px}.stat b{display:block;font:600 22px Spectral,serif;white-space:nowrap}.stat span{font-size:13px;color:var(--mute)}
+.out{min-height:44px;padding:10px 12px;border-radius:8px;background:var(--bg);border:1px dashed var(--line);overflow-wrap:anywhere}
+.small{font-size:13px;color:var(--mute)}
+@media(max-width:900px){.lab{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:760px){.hero .head{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:480px){.pics{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="band hero" id="top"><div class="wrap">
+  <div class="head">
+    <div>
+      <h1>Hidden in plain sight: digital watermarking</h1>
+      <p class="ink" style="margin-top:10px">You switched the lamp on. This sentence was on the page all along, printed in ink the same colour as the paper.</p>
+    </div>
+    <div>
+      <p id="lede">Watermarks and steganography both hide information inside ordinary content. This site lets you try the main techniques yourself, from image pixels to AI-generated text, alongside the research behind them.</p>
+      <p class="rq"><b>Research question (draft, replace with your own):</b> how effective are current digital watermarking techniques for proving where text and images came from, now that AI can generate both?</p>
+    </div>
+  </div>
+
+  <div class="lab" id="lab-image">
+    <div>
+      <div class="pics">
+        <figure><canvas id="cv" width="480" height="300" aria-label="Specimen image that carries a hidden message in its pixels"></canvas><figcaption>The image with the message hidden inside. It looks the same as the original.</figcaption></figure>
+        <figure><canvas id="bp" width="480" height="300" aria-label="Least significant bit plane of the image"></canvas><figcaption id="bpcap">Lowest bit of every colour value, scaled up. The message is the noise band at the top.</figcaption></figure>
+      </div>
+    </div>
+    <div class="ctrl">
+      <h3>Lab 1: hide a message in pixels (LSB)</h3>
+      <label for="msg">Secret message</label>
+      <textarea id="msg" rows="3">This sentence is hiding in the lowest bit of the pixels.</textarea>
+      <div class="row"><button id="embed">Hide it</button><button id="decode">Read it back</button><button id="noise" title="Add tiny noise, like light compression">Add noise</button></div>
+      <div class="row" role="group" aria-label="Bit plane source"><button id="pS" aria-pressed="true">Plane: with message</button><button id="pO" aria-pressed="false">Plane: original</button></div>
+      <div class="out" id="lsbOut" aria-live="polite">Press "Read it back" to pull the message out.</div>
+      <div class="stats">
+        <div class="stat"><b id="sBits">0</b><span>bits stored</span></div>
+        <div class="stat"><b id="sUse">0%</b><span>of capacity</span></div>
+        <div class="stat"><b id="sPsnr">∞</b><span>PSNR (dB)</span></div>
+      </div>
+      <label class="small" for="up">Or try your own image (it stays in your browser)</label>
+      <input id="up" type="file" accept="image/*">
+    </div>
+  </div>
+  <p class="small" style="margin-top:12px">How it works: every pixel stores red, green and blue as numbers from 0 to 255. Changing the last bit moves a value by at most 1, which the eye cannot see. A PSNR above about 40 dB is generally treated as imperceptible. "Add noise" shows the catch: plain LSB hiding is fragile, and almost any edit destroys the message. Robust watermarks trade capacity for survival; see the surveys by Mohanty and on robust techniques in the sources.</p>
+</div></section>
+
+<style>
+.split{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:24px 48px;align-items:start}
+.split>div:first-child h2{margin-bottom:14px}
+.xray{font-size:15px;line-height:1.9}.xray i{font-style:normal;font-size:11px;padding:1px 3px;margin:0 1px;border-radius:3px;background:var(--blue);color:var(--bg)}.xray i.one{background:var(--r)}
+@media(max-width:760px){.split{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="band" id="lab-text" style="border-top:1px solid var(--line)"><div class="wrap split">
+  <div>
+    <h2>Lab 2: invisible characters in text</h2>
+    <p>Unicode includes characters with no width at all. A string of them can spell out a message in binary: one invisible character for 0, another for 1. The text looks identical on screen, but it is longer, and it survives copy and paste.</p>
+    <p>Text watermarking research covers this and gentler methods, such as nudging the spaces between words or swapping synonyms. The Kim et al. paper in the sources hides bits in inter-word spacing instead.</p>
+    <p class="day">Lights on: the opening paragraph at the top of this page carries a zero-width watermark. Copy it and paste it into the decoder.</p>
+  </div>
+  <div class="lab" style="grid-template-columns:minmax(0,1fr)">
+    <div class="ctrl">
+      <label for="zCover">Visible text</label>
+      <input id="zCover" type="text" value="The quarterly report is attached for review.">
+      <label for="zSecret">Hidden watermark</label>
+      <input id="zSecret" type="text" value="Copy issued to: reviewer 3">
+      <label>Result, x-rayed (blue = 0, red = 1)</label>
+      <div class="out xray" id="zX"></div>
+      <div class="row"><button id="zCopy">Copy watermarked text</button><span class="small" id="zLen" style="align-self:center"></span></div>
+      <label for="zIn">Decoder: paste any text</label>
+      <textarea id="zIn" rows="3" placeholder="Paste text here to look for a hidden watermark"></textarea>
+      <div class="out" id="zOut" aria-live="polite">Nothing pasted yet.</div>
+    </div>
+  </div>
+</div></section>
+
+<style>
+.toks{font-size:16px;line-height:2.1}.toks span{padding:2px 3px;border-radius:4px}.toks .g{background:color-mix(in srgb,var(--g) 22%,transparent)}.toks .r{background:color-mix(in srgb,var(--r) 18%,transparent)}
+.meter{height:12px;border-radius:6px;background:var(--bg);border:1px solid var(--line);position:relative;overflow:hidden}.meter i{position:absolute;inset:0 auto 0 0;background:var(--g);transition:width .3s}.meter b{position:absolute;top:-2px;bottom:-2px;width:2px;background:var(--ink)}
+input[type=range]{width:100%;accent-color:var(--blue);height:44px}
+</style>
+<section class="band" id="lab-ai" style="border-top:1px solid var(--line)"><div class="wrap split">
+  <div>
+    <h2>Lab 3: watermarking AI-generated text</h2>
+    <p>A language model picks each word from many candidates. A green-list watermark uses a secret key to split the vocabulary into "green" and "red" halves, then quietly favours green words. A human reader sees normal text. A detector that holds the key counts green words: ordinary writing lands near 50% green, while watermarked text lands far above it.</p>
+    <p>The z-score measures how unlikely that green count would be by chance. This toy passage is short, so it flags a watermark at z ≥ 3; published schemes use longer text and stricter thresholds.</p>
+    <p>Try the paraphrase slider. When the green list depends on the previous word, each swap also breaks its neighbour. A fixed (unigram) list, as proposed by Zhao et al. in "Provable Robust Watermarking for AI-Generated Text", holds up better. Sadasivan et al. argue that paraphrasing can still defeat detection.</p>
+  </div>
+  <div class="lab" style="grid-template-columns:minmax(0,1fr)">
+    <div class="ctrl">
+      <div class="row" role="group" aria-label="Text source"><button id="gW" aria-pressed="true">Watermarked</button><button id="gU" aria-pressed="false">Unwatermarked</button></div>
+      <div class="row" role="group" aria-label="Green list type"><button id="kP" aria-pressed="true">List from previous word</button><button id="kU" aria-pressed="false">Fixed list (unigram)</button></div>
+      <label for="para">Paraphrase attack: <span id="paraV">0%</span> of words swapped</label>
+      <input id="para" type="range" min="0" max="100" step="5" value="0">
+      <div class="out toks" id="toks" aria-label="Passage with green and red words"></div>
+      <div class="stats">
+        <div class="stat"><b id="gPct">0%</b><span>green words</span></div>
+        <div class="stat"><b id="gZ">0</b><span>z-score</span></div>
+        <div class="stat"><b id="gV" style="font-size:17px">-</b><span>verdict</span></div>
+      </div>
+      <div class="meter" aria-hidden="true"><i id="gBar"></i><b style="left:50%"></b></div>
+      <p class="small" style="margin:0">Marker at 50% shows what unwatermarked text scores. Sample passage written for this demo.</p>
+    </div>
+  </div>
+</div></section>
+
+<style>
+.specs{display:grid;grid-template-columns:repeat(auto-fit,minmax(15em,1fr));gap:16px}
+.spec{border:1px solid var(--line);border-radius:14px;padding:20px;min-height:170px;display:flex;flex-direction:column;gap:10px}
+.spec h3{font-size:18px}.spec p{margin:0}
+.spec .big{font:600 24px/1.2 Spectral,serif}
+</style>
+<section class="band" id="lab-light" style="border-top:1px solid var(--line)"><div class="wrap">
+  <h2 style="margin-bottom:12px">Lab 4: the light switch is a covert channel</h2>
+  <p>Security printers use inks that only show under ultraviolet light. A web page can do the same with colour: text set within a shade or two of its background is invisible in one theme and plain in the other. The "UV lamp" button at the top switches themes. "Show hidden" outlines everything this page is concealing, so nothing is lost to people who use a screen reader or high contrast.</p>
+  <div class="specs" style="margin-top:20px">
+    <div class="spec"><h3>Visible only with the lamp on</h3><p class="big ink">Steganography hides that a message exists at all.</p></div>
+    <div class="spec"><h3>Visible only with the lamp off</h3><p class="big day">Watermarking proves who owns the content.</p></div>
+    <div class="spec"><h3>Why it matters</h3><p>The same bytes render differently depending on the reader's settings. A filter or reviewer that only looks at one rendering can miss what the other shows. That is the core idea behind every lab on this page.</p></div>
+  </div>
+</div></section>
+
+<style>
+.draft{border:2px dashed var(--blue);border-radius:14px;padding:20px;margin-top:16px}
+.draft h3{margin-bottom:8px}.draft .tag{font-size:13px;font-weight:600;color:var(--blue);margin-bottom:6px}
+.draft ul{margin:0;padding-left:1.2em;color:var(--mute)}.draft li{margin-bottom:6px}
+.drafts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 20px}
+@media(max-width:760px){.drafts{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="band" id="write" style="border-top:1px solid var(--line);background:var(--panel)"><div class="wrap">
+  <h2>Findings and argument</h2>
+  <p style="margin-top:10px">This is where the assessed writing goes. Each box lists questions your sources can answer.</p>
+  <div class="drafts">
+    <div class="draft"><div class="tag">Your writing goes here</div><h3>Introduction and scope</h3><ul><li>What problem does watermarking solve, and for whom?</li><li>How does it differ from steganography and from cryptography?</li><li>Which KSB does this link to (S14, B7)?</li></ul></div>
+    <div class="draft"><div class="tag">Your writing goes here</div><h3>Images and media</h3><ul><li>The trade-off between imperceptibility, robustness and capacity (Labs 1 and 4).</li><li>Which attacks do the surveys say still work?</li></ul></div>
+    <div class="draft"><div class="tag">Your writing goes here</div><h3>Text and AI-generated text</h3><ul><li>Format-based methods (Lab 2) versus language-based methods (Lab 3).</li><li>Is detection of AI text reliable? Weigh Zhao et al. against Sadasivan et al.</li></ul></div>
+    <div class="draft"><div class="tag">Your writing goes here</div><h3>Evaluation and conclusion</h3><ul><li>How strong is the evidence? Note pre-prints versus peer-reviewed work.</li><li>Your answer to the research question, with its limits.</li></ul></div>
+  </div>
+</div></section>
+
+<style>
+.tbl{overflow-x:auto;margin-top:16px}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:13px;color:var(--mute);font-weight:600}
+td a{overflow-wrap:anywhere}
+.pill{display:inline-block;font-size:13px;padding:2px 8px;border-radius:10px;border:1px solid var(--line);white-space:nowrap}
+.pill.y{border-color:var(--g);color:var(--g)}.pill.n{border-color:var(--r);color:var(--r)}
+.need{display:flex;flex-wrap:wrap;gap:12px 28px;align-items:center;margin-top:12px}
+.need .bar{flex:1 1 220px;height:12px;border-radius:6px;background:var(--panel);border:1px solid var(--line);overflow:hidden}.need .bar i{display:block;height:100%;background:var(--blue)}
+@media(max-width:600px){table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flex;justify-content:space-between;gap:12px;border:0;padding:3px 0}.stack td::before{content:attr(data-l);color:var(--mute);font-size:13px;flex:none}}
+</style>
+<section class="band" id="sources" style="border-top:1px solid var(--line)"><div class="wrap">
+  <h2>Sources</h2>
+  <div class="need"><span id="needTxt"></span><div class="bar" aria-hidden="true"><i id="needBar"></i></div></div>
+  <p class="small" style="margin-top:8px">Titles and links from the research log. Peer-review status is as recorded there; author, year and citation style still to be added from a reference manager.</p>
+  <div class="tbl"><table class="stack"><thead><tr><th>#</th><th>Title</th><th>Host</th><th>Peer reviewed?</th></tr></thead><tbody id="srcs"></tbody></table></div>
+</div></section>
+
+<footer class="band" style="border-top:1px solid var(--line)"><div class="wrap">
+  <p class="small">Research output for IOT6002U, Research Informed Professional Practice. Website built with the help of generative AI (Claude) for coding, as permitted under the assessment's amber AI guidance; research, analysis and conclusions are the author's own. All demos run in the browser and nothing you type or upload leaves your device.</p>
+  <p class="small ink">If you are reading this, you found the last hidden line. Thanks for looking closely.</p>
+</div></footer>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const root=document.documentElement;
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const enc=new TextEncoder(),dec=new TextDecoder('utf-8');
+
+/* theme lamp + reveal */
+const isDark=()=>root.dataset.theme?root.dataset.theme==='dark':matchMedia('(prefers-color-scheme: dark)').matches;
+const syncLamp=()=>{const d=isDark();$('lamp').setAttribute('aria-pressed',d);$('lamp').textContent=d?'UV lamp on':'UV lamp off'};
+$('lamp').addEventListener('click',()=>{root.dataset.theme=isDark()?'light':'dark';syncLamp()});
+$('reveal').addEventListener('click',e=>{const on=document.body.classList.toggle('reveal');e.currentTarget.setAttribute('aria-pressed',on)});
+const themeObs=new MutationObserver(syncLamp);themeObs.observe(root,{attributes:true,attributeFilter:['data-theme']});
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change',syncLamp);syncLamp();
+
+/* Lab 1: LSB */
+const W=480,H=300,cv=$('cv'),bp=$('bp'),cx=cv.getContext('2d',{willReadFrequently:true}),bx=bp.getContext('2d');
+let orig=null,plane='s';
+function drawCover(){
+  const g=cx.createLinearGradient(0,0,W,H);g.addColorStop(0,'#e6edff');g.addColorStop(.5,'#fbf7ff');g.addColorStop(1,'#ffeedd');
+  cx.fillStyle=g;cx.fillRect(0,0,W,H);
+  const curve=(ox,oy,R,r,d,col,lw)=>{cx.beginPath();for(let t=0;t<=Math.PI*2*r;t+=.02){const k=(R-r)/r,x=ox+(R-r)*Math.cos(t)+d*Math.cos(k*t),y=oy+(R-r)*Math.sin(t)-d*Math.sin(k*t);t?cx.lineTo(x,y):cx.moveTo(x,y)}cx.strokeStyle=col;cx.lineWidth=lw;cx.stroke()};
+  curve(150,150,100,7,40,'rgba(29,43,216,.55)',.7);curve(150,150,90,11,62,'rgba(193,18,31,.35)',.6);
+  curve(370,150,70,9,30,'rgba(29,43,216,.45)',.6);curve(370,150,60,13,44,'rgba(11,122,75,.35)',.6);
+  cx.strokeStyle='rgba(20,17,15,.5)';cx.lineWidth=1;cx.strokeRect(8.5,8.5,W-17,H-17);cx.strokeRect(14.5,14.5,W-29,H-29);
+  cx.fillStyle='rgba(20,17,15,.75)';cx.font='600 22px Spectral, Georgia, serif';cx.fillText('SPECIMEN',300,262);
+  cx.font='500 12px Inter, sans-serif';cx.fillText('No. 0042 · watermark test sheet',300,280);
+  orig=cx.getImageData(0,0,W,H);
+}
+function bits(bytes){const out=[];const n=bytes.length;for(let i=31;i>=0;i--)out.push((n>>>i)&1);for(const b of bytes)for(let i=7;i>=0;i--)out.push((b>>i)&1);return out}
+const slot=i=>Math.floor(i/3)*4+i%3;
+function embed(){
+  const bs=bits(enc.encode($('msg').value)),cap=W*H*3;
+  if(bs.length>cap){$('lsbOut').textContent='Too long for this image.';return}
+  const img=new ImageData(new Uint8ClampedArray(orig.data),W,H),d=img.data;
+  let changed=0;bs.forEach((b,i)=>{const k=slot(i);if((d[k]&1)!==b)changed++;d[k]=(d[k]&254)|b});
+  cx.putImageData(img,0,0);stats(bs.length,cap);drawPlane();
+  $('lsbOut').textContent=`Hidden. ${changed.toLocaleString()} colour values changed by 1.`;
+}
+function stats(n,cap){
+  const a=orig.data,b=cx.getImageData(0,0,W,H).data;let se=0;for(let i=0;i<a.length;i++){if(i%4===3)continue;const e=a[i]-b[i];se+=e*e}
+  const mse=se/(W*H*3);$('sBits').textContent=n.toLocaleString();$('sUse').textContent=(n/cap*100).toFixed(2)+'%';
+  $('sPsnr').textContent=mse?(10*Math.log10(255*255/mse)).toFixed(1):'∞';
+}
+function drawPlane(){
+  const src=plane==='s'?cx.getImageData(0,0,W,H):orig,o=bx.createImageData(W,H);
+  for(let i=0;i<src.data.length;i+=4){o.data[i]=(src.data[i]&1)*255;o.data[i+1]=(src.data[i+1]&1)*255;o.data[i+2]=(src.data[i+2]&1)*255;o.data[i+3]=255}
+  bx.putImageData(o,0,0);
+  $('bpcap').textContent=plane==='s'?'Lowest bit of every colour value, scaled up. The message is the noise band at the top.':'Lowest bit of the original image, for comparison.';
+}
+function readBack(){
+  const d=cx.getImageData(0,0,W,H).data;let n=0;for(let i=0;i<32;i++)n=(n<<1)|(d[slot(i)]&1);n>>>=0;
+  if(!n||n*8+32>W*H*3){$('lsbOut').textContent='No readable message: the length header is corrupted.';return}
+  const out=new Uint8Array(n);for(let j=0;j<n;j++){let v=0;for(let i=0;i<8;i++)v=(v<<1)|(d[slot(32+j*8+i)]&1);out[j]=v}
+  $('lsbOut').textContent='Recovered: '+dec.decode(out);
+}
+$('embed').addEventListener('click',embed);$('decode').addEventListener('click',readBack);
+$('noise').addEventListener('click',()=>{const img=cx.getImageData(0,0,W,H),d=img.data;for(let i=0;i<d.length;i++){if(i%4!==3&&Math.random()<.3)d[i]=Math.max(0,Math.min(255,d[i]+(Math.random()<.5?-1:1)))}cx.putImageData(img,0,0);stats(Number($('sBits').textContent.replace(/\D/g,'')),W*H*3);drawPlane();$('lsbOut').textContent='Noise added. Now try "Read it back".'});
+const setPlane=p=>{plane=p;$('pS').setAttribute('aria-pressed',p==='s');$('pO').setAttribute('aria-pressed',p==='o');drawPlane()};
+$('pS').addEventListener('click',()=>setPlane('s'));$('pO').addEventListener('click',()=>setPlane('o'));
+$('up').addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;const im=new Image();im.onload=()=>{const s=Math.max(W/im.width,H/im.height),w=im.width*s,h=im.height*s;cx.drawImage(im,(W-w)/2,(H-h)/2,w,h);orig=cx.getImageData(0,0,W,H);URL.revokeObjectURL(im.src);embed()};im.onerror=()=>{$('lsbOut').textContent='That file could not be read as an image.'};im.src=URL.createObjectURL(f)});
+drawCover();embed();
+if(document.fonts)document.fonts.ready.then(()=>{drawCover();embed()});
+
+/* Lab 2: zero-width */
+const Z0='\u200B',Z1='\u200C',ZM='\u2060';
+function zwEncode(cover,secret){let s=ZM;for(const b of enc.encode(secret))for(let i=7;i>=0;i--)s+=(b>>i)&1?Z1:Z0;s+=ZM;const at=cover.indexOf(' ');return at<0?cover+s:cover.slice(0,at)+s+cover.slice(at)}
+function zwDecode(t){const m=t.match(new RegExp(ZM+'(['+Z0+Z1+']+)'+ZM));if(!m)return null;const b=[...m[1]].map(c=>c===Z1?1:0),out=[];for(let i=0;i+7<b.length;i+=8)out.push(b.slice(i,i+8).reduce((a,x)=>a*2+x,0));return dec.decode(new Uint8Array(out))}
+let zText='';
+function zRender(){
+  zText=zwEncode($('zCover').value,$('zSecret').value);
+  $('zX').innerHTML=[...zText].map(c=>c===Z0?'<i>0</i>':c===Z1?'<i class="one">1</i>':c===ZM?'<i>|</i>':esc(c)).join('');
+  $('zLen').textContent=`${$('zCover').value.length} characters visible, ${zText.length} actually there`;
+}
+['zCover','zSecret'].forEach(id=>$(id).addEventListener('input',zRender));zRender();
+$('zCopy').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(zText);$('zCopy').textContent='Copied'}catch(e){$('zCopy').textContent='Copy blocked, select the x-ray instead'}setTimeout(()=>$('zCopy').textContent='Copy watermarked text',1800)});
+$('zIn').addEventListener('input',()=>{const t=$('zIn').value;if(!t){$('zOut').textContent='Nothing pasted yet.';return}const r=zwDecode(t);$('zOut').textContent=r===null?'No zero-width watermark found in this text.':'Watermark found: '+r});
+{const p=$('lede'),tn=p.firstChild;tn.textContent=zwEncode(tn.textContent,'Source: Hidden in Plain Sight research site')}
+
+/* Lab 3: green list */
+const SL=[["Digital","Invisible","Hidden"],["watermarks","signatures","marks"],["quietly","silently","discreetly"],["carry","hold","encode"],["information","data","signals"],["inside","within","beneath"],["ordinary","everyday","common"],["content.","media.","files."],["A","One","Each"],["robust","durable","resilient"],["mark","scheme","method"],["should","must","will"],["survive","withstand","outlast"],["compression,","cropping,","noise,"],["editing","resizing","filtering"],["and","or"],["paraphrasing","rewording","rewriting"],["while","yet","but"],["staying","remaining","being"],["imperceptible","invisible","unnoticeable"],["to","for"],["readers.","viewers.","people."],["Language","Text","Chat"],["models","generators","systems"],["can","may","could"],["nudge","steer","bias"],["each","every"],["word","token","choice"],["toward","towards"],["a","one"],["secret","hidden","private"],["green","favoured","preferred"],["list,","set,","group,"],["so","and","thus"],["a","any"],["detector","verifier","checker"],["holding","knowing","sharing"],["the","that"],["key","seed","secret"],["can","could","will"],["count","tally","measure"],["green","favoured","chosen"],["words","tokens","terms"],["and","then"],["compute","calculate","derive"],["a","one"],["score.","statistic.","result."]];
+let src='w',kind='p';
+const norm=w=>w.toLowerCase().replace(/[^a-z']/g,'');
+const fnv=s=>{let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)}return h>>>0};
+const green=(prev,w)=>(fnv('k3y|'+(kind==='p'?prev+'|':'')+w)>>>7)%2===0;
+let seed=7;const rnd=()=>(seed=seed*16807%2147483647)/2147483647;
+function make(){
+  seed=11;let prev='^';const out=SL.map(opts=>{let w;if(src==='w'){w=opts.find(o=>green(prev,norm(o)))||opts[0]}else w=opts[Math.floor(rnd()*opts.length)];prev=norm(w);return w});
+  const pct=+$('para').value/100;seed=97;
+  return out.map((w,i)=>{if(rnd()<pct){const alt=SL[i].filter(o=>o!==w);return alt[Math.floor(rnd()*alt.length)]||w}return w});
+}
+function score(){
+  const ws=make();let prev='^',G=0;
+  const html=ws.map(w=>{const n=norm(w),g=green(prev,n);prev=n;if(g)G++;return `<span class="${g?'g':'r'}">${esc(w)}</span>`}).join(' ');
+  $('toks').innerHTML=html;const T=ws.length,z=(G-T/2)/Math.sqrt(T/4);
+  $('gPct').textContent=Math.round(G/T*100)+'%';$('gZ').textContent=z.toFixed(1);$('gBar').style.width=(G/T*100)+'%';
+  $('gV').textContent=z>=3?'Watermarked':'Not detected';$('gV').style.color=z>=3?'var(--g)':'var(--r)';
+  $('paraV').textContent=$('para').value+'%';
+}
+const pair=(a,b,set)=>{$(a).addEventListener('click',()=>{set(0);$(a).setAttribute('aria-pressed',true);$(b).setAttribute('aria-pressed',false);score()});$(b).addEventListener('click',()=>{set(1);$(b).setAttribute('aria-pressed',true);$(a).setAttribute('aria-pressed',false);score()})};
+pair('gW','gU',v=>src=v?'u':'w');pair('kP','kU',v=>kind=v?'u':'p');
+$('para').addEventListener('input',score);score();
+
+/* Sources */
+const S=[
+["Digital Watermarking: A Tutorial Review","https://informatika.stei.itb.ac.id/~rinaldi.munir/Kriptografi/WMSurvey1999Mohanty.pdf","No"],
+["Robust Digital Watermarking Techniques for Copyright Protection of Digital Data: A Survey","https://link.springer.com/article/10.1007/s11277-021-08177-w",""],
+["A Survey of Digital Watermarking Techniques, Applications and Attacks","https://www.researchgate.net/publication/342344131_A_Survey_of_Digital_Watermarking_Techniques_Applications_and_Attacks","Unconfirmed"],
+["A Review of Digital Watermarking Techniques for Text Documents","https://ieeexplore.ieee.org/abstract/document/5381212",""],
+["Provable Robust Watermarking for AI-Generated Text","https://arxiv.org/abs/2306.17439",""],
+["A Review of Text Watermarking: Theory, Methods and Applications","https://ieeexplore.ieee.org/abstract/document/8268096",""],
+["A Survey of Text Watermarking in the Era of Large Language Models","https://dl.acm.org/doi/10.1145/3691626",""],
+["Natural Language Watermarking and Tamperproofing","",""],
+["A Text Watermarking Algorithm based on Word Classification and Inter-word Space Statistics","https://web.archive.org/web/20070418121206id_/http://www.cse.salford.ac.uk/prima/ICDAR2003/Papers/0142_505_kim_y.pdf",""],
+["Watermarking for AI Content Detection: A Review on Text, Visual, and Audio Modalities","https://arxiv.org/abs/2504.03765",""],
+["Can AI-Generated Text be Reliably Detected?","https://arxiv.org/abs/2303.11156",""],
+["Generative Text Steganography with Large Language Model","https://dl.acm.org/doi/10.1145/3664647.3680562",""],
+["Scalable watermarking for identifying large language model outputs (SynthID-Text)","https://doi.org/10.1038/s41586-024-08025-4","Yes"],
+["Technical Report on the Pangram AI-generated Text Classifier","https://arxiv.org/abs/2402.14873","No"],
+["How does Pangram work?","https://www.pangram.com/blog/how-does-pangram-work","No"],
+["How Claude's text watermark works","https://www.anthropic.com/news/claude-text-watermark","No"],
+["Code of Practice on Transparency of AI-Generated Content","https://digital-strategy.ec.europa.eu/en/policies/code-practice-ai-generated-content","No"],
+["Text watermarks from Anthropic and OpenAI (headline to confirm)","https://spectrum.ieee.org/ai-watermark-text-anthropic-openai","No"],
+["Anthropic's watermark survives copy-paste, but not the real dev workflow","https://thenewstack.io/anthropic-claude-text-watermark","No"],
+["SynthID-Text launch coverage (headline to confirm)","https://spectrum.ieee.org/watermark-2669419608","No"]];
+const host=u=>{if(!u)return'Link needed';const h=new URL(u).hostname;return h.includes('spectrum.ieee')?'IEEE Spectrum (news)':h.includes('doi.org')?'Nature':h.includes('pangram')?'Pangram Labs (company)':h.includes('anthropic')?'Anthropic (company)':h.includes('europa.eu')?'European Commission':h.includes('thenewstack')?'The New Stack (news)':h.includes('arxiv')?'arXiv (pre-print)':h.includes('ieee')?'IEEE Xplore':h.includes('acm')?'ACM Digital Library':h.includes('springer')?'Springer':h.includes('researchgate')?'ResearchGate':h.includes('archive.org')?'Web Archive':h};
+$('srcs').innerHTML=S.map((s,i)=>{const pr=host(s[1]).includes('pre-print')?'<span class="pill n">Pre-print</span>':s[2]==='Yes'?'<span class="pill y">Yes</span>':s[2]==='No'?'<span class="pill n">No</span>':s[2]?'<span class="pill">'+esc(s[2])+'</span>':'<span class="pill">Not recorded</span>';
+return `<tr><td>${i+1}</td><td>${s[1]?`<a href="${esc(s[1])}">${esc(s[0])}</a>`:esc(s[0])}</td><td>${esc(host(s[1]))}</td><td>${pr}</td></tr>`}).join('');
+for(const c of document.querySelectorAll('.stack td')){let i=0,p=c;while(p=p.previousElementSibling)i++;c.dataset.l=c.closest('table').rows[0].cells[i].textContent}
+const peer=S.filter(s=>s[2]==='Yes').length;$('needTxt').textContent=`${S.length} sources, 15 required. ${peer} confirmed peer reviewed, 5 required.`;$('needBar').style.width=Math.min(100,S.length/15*100)+'%';
+}
+</script>
+</body>
+</html>
