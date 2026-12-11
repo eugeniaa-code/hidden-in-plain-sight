@@ -1,8 +1,8 @@
 # Hidden in Plain Sight
 
-An interactive research website on digital watermarking and steganography, produced for IOT6002U Research Informed Professional Practice (Assessment 002: Research Output).
+An interactive research website on digital watermarking and steganography.
 
-**Live site:** https://YOUR-USERNAME.github.io/hidden-in-plain-sight/
+**Live site:** https://eugeniaa-code.github.io/hidden-in-plain-sight/
 
 ## What's on the site
 
